@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Pinguino Alitzel Bailando</title>
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+}
+canvas {
+  display: block;
+}
+#controls, #controls-right {
+  position: absolute;
+  top: 20px;
+  color: white;
+  background: rgba(0,0,0,0.7);
+  padding: 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+#controls {
+  left: 20px;
+}
+#controls-right {
+  right: 20px;
+}
+#controls h3, #controls-right h3 {
+  margin: 0 0 10px 0;
+  color: #ff69b4;
+}
+.key {
+  background: #ff69b4;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: bold;
+}
+#status {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  background: rgba(0,0,0,0.7);
+  padding: 15px 30px;
+  border-radius: 20px;
+  font-size: 24px;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<div id="controls">
+  <h3>🎮 Movimientos Básicos</h3>
+  <div><span class="key">ESPACIO</span> - Saltar</div>
+  <div><span class="key">W</span> - Agitar alas</div>
+  <div><span class="key">S</span> - Spin</div>
+  <div><span class="key">A</span> - Inclinar izquierda</div>
+  <div><span class="key">D</span> - Inclinar derecha</div>
+  <div><span class="key">Q</span> - Cabeceo</div>
+  <div><span class="key">E</span> - Pisotones</div>
+  <div><span class="key">R</span> - Modo fiesta 🎉</div>
+</div>
+<div id="controls-right">
+  <h3>💃 Controles de Baile</h3>
+  <div><span class="key">T</span> - Moonwalk 🌙</div>
+  <div><span class="key">Y</span> - Dab 😎</div>
+  <div><span class="key">U</span> - Ola/Wave 🌊</div>
+  <div><span class="key">I</span> - Twist 🎵</div>
+  <div><span class="key">O</span> - Robot 🤖</div>
+  <div><span class="key">P</span> - Salsa 💃</div>
+  <div><span class="key">1-5</span> - Poses especiales ⭐</div>
+  <h3 style="margin-top: 15px;">🎂 Interacción con Pastel</h3>
+  <div><span class="key">B</span> - Soplar velas 🕯️</div>
+  <div><span class="key">N</span> - Bailar alrededor 🔄</div>
+  <div><span class="key">M</span> - Comer pastel 🍰</div>
+  <div><span class="key">C</span> - Celebración conjunta 🎊</div>
+</div>
+<div id="status">🎊 ¡CELEBRACIÓN TOTAL! Presiona C para pausar 🎉</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87CEEB);
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.set(0, 2, 6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const ambLight = new THREE.AmbientLight(0xffffff, 0.6);
+scene.add(ambLight);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+dirLight.position.set(5, 10, 5);
+scene.add(dirLight);
+
+const penguin = new THREE.Group();
+
+const pinkMat = new THREE.MeshStandardMaterial({ color: 0xff69b4 });
+const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+const blackMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+const orangeMat = new THREE.MeshStandardMaterial({ color: 0xff8800 });
+
+const bodyGeo = new THREE.SphereGeometry(1, 32, 32);
+const body = new THREE.Mesh(bodyGeo, pinkMat);
+body.scale.y = 1.3;
+penguin.add(body);
+
+const bellyGeo = new THREE.SphereGeometry(0.7, 32, 32);
+const belly = new THREE.Mesh(bellyGeo, whiteMat);
+belly.scale.y = 1.2;
+belly.scale.z = 0.6;
+belly.position.z = 0.5;
+penguin.add(belly);
+
+const headGeo = new THREE.SphereGeometry(0.6, 32, 32);
+const head = new THREE.Mesh(headGeo, pinkMat);
+head.position.y = 1.5;
+penguin.add(head);
+
+const headPivot = new THREE.Group();
+headPivot.position.y = 1.5;
+penguin.add(headPivot);
+headPivot.add(head);
+head.position.y = 0;
+
+const eyeGeo = new THREE.SphereGeometry(0.12, 16, 16);
+const leftEye = new THREE.Mesh(eyeGeo, blackMat);
+leftEye.position.set(-0.25, 0.1, 0.45);
+headPivot.add(leftEye);
+
+const rightEye = new THREE.Mesh(eyeGeo, blackMat);
+rightEye.position.set(0.25, 0.1, 0.45);
+headPivot.add(rightEye);
+
+const beakGeo = new THREE.ConeGeometry(0.2, 0.4, 8);
+const beak = new THREE.Mesh(beakGeo, orangeMat);
+beak.position.set(0, 0, 0.6);
+beak.rotation.x = 1.57;
+headPivot.add(beak);
+
+const wingGeo = new THREE.SphereGeometry(0.35, 16, 16);
+
+const leftWing = new THREE.Mesh(wingGeo, pinkMat);
+leftWing.scale.set(0.5, 1.2, 0.4);
+leftWing.position.set(-0.9, 0.3, 0);
+penguin.add(leftWing);
+
+const rightWing = new THREE.Mesh(wingGeo, pinkMat);
+rightWing.scale.set(0.5, 1.2, 0.4);
+rightWing.position.set(0.9, 0.3, 0);
+penguin.add(rightWing);
+
+const footGeo = new THREE.SphereGeometry(0.3, 16, 16);
+
+const leftFoot = new THREE.Mesh(footGeo, orangeMat);
+leftFoot.scale.set(1.5, 0.5, 1);
+leftFoot.position.set(-0.4, -1.3, 0.3);
+penguin.add(leftFoot);
+
+const rightFoot = new THREE.Mesh(footGeo, orangeMat);
+rightFoot.scale.set(1.5, 0.5, 1);
+rightFoot.position.set(0.4, -1.3, 0.3);
+penguin.add(rightFoot);
+
+penguin.position.y = 1.5;
+penguin.position.x = -2;
+scene.add(penguin);
+
+// Crear pastel de cumpleaños
+const cake = new THREE.Group();
+
+// Base del pastel (capa inferior)
+const cakeBottomGeo = new THREE.CylinderGeometry(0.8, 0.9, 0.4, 32);
+const cakeBottomMat = new THREE.MeshStandardMaterial({ color: 0xffb6c1 });
+const cakeBottom = new THREE.Mesh(cakeBottomGeo, cakeBottomMat);
+cake.add(cakeBottom);
+
+// Capa media del pastel
+const cakeMiddleGeo = new THREE.CylinderGeometry(0.65, 0.7, 0.35, 32);
+const cakeMiddleMat = new THREE.MeshStandardMaterial({ color: 0xffc0cb });
+const cakeMiddle = new THREE.Mesh(cakeMiddleGeo, cakeMiddleMat);
+cakeMiddle.position.y = 0.35;
+cake.add(cakeMiddle);
+
+// Capa superior del pastel
+const cakeTopGeo = new THREE.CylinderGeometry(0.5, 0.55, 0.3, 32);
+const cakeTopMat = new THREE.MeshStandardMaterial({ color: 0xffd1dc });
+const cakeTop = new THREE.Mesh(cakeTopGeo, cakeTopMat);
+cakeTop.position.y = 0.65;
+cake.add(cakeTop);
+
+// Betún/crema decorativa (blanco)
+const frostingMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+const frosting1Geo = new THREE.TorusGeometry(0.75, 0.08, 16, 32);
+const frosting1 = new THREE.Mesh(frosting1Geo, frostingMat);
+frosting1.rotation.x = Math.PI / 2;
+frosting1.position.y = 0.2;
+cake.add(frosting1);
+
+const frosting2 = new THREE.Mesh(frosting1Geo.clone(), frostingMat);
+frosting2.scale.set(0.8, 0.8, 0.8);
+frosting2.rotation.x = Math.PI / 2;
+frosting2.position.y = 0.52;
+cake.add(frosting2);
+
+// Velas (5 velas alrededor) - guardamos las llamas en un array
+const candleMat = new THREE.MeshStandardMaterial({ color: 0xffff00 });
+const candleStickMat = new THREE.MeshStandardMaterial({ color: 0xff69b4 });
+const flames = [];
+
+for (let i = 0; i < 5; i++) {
+  const angle = (i / 5) * Math.PI * 2;
+  const radius = 0.35;
+  
+  // Palito de la vela
+  const candleStickGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8);
+  const candleStick = new THREE.Mesh(candleStickGeo, candleStickMat);
+  candleStick.position.set(
+    Math.cos(angle) * radius,
+    1.0,
+    Math.sin(angle) * radius
+  );
+  cake.add(candleStick);
+  
+  // Llama de la vela
+  const flameGeo = new THREE.SphereGeometry(0.06, 8, 8);
+  flameGeo.scale(1, 1.5, 1);
+  const flame = new THREE.Mesh(flameGeo, candleMat);
+  flame.position.set(
+    Math.cos(angle) * radius,
+    1.2,
+    Math.sin(angle) * radius
+  );
+  cake.add(flame);
+  flames.push(flame);
+}
+
+cake.position.set(2, 0, 0);
+scene.add(cake);
+
+// Crear texto 3D "Feliz cumpleaños Alitzel"
+const textGroup = new THREE.Group();
+
+// Crear texto mejorado con canvas más grande
+const createTextMesh = (text, position, color, size = 1) => {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = 1024;
+  canvas.height = 256;
+  
+  // Agregar sombra y borde para mejor legibilidad
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetX = 5;
+  ctx.shadowOffsetY = 5;
+  
+  // Borde del texto
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 8;
+  ctx.font = 'bold 100px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeText(text, 512, 128);
+  
+  // Texto principal
+  ctx.fillStyle = color;
+  ctx.fillText(text, 512, 128);
+  
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.MeshBasicMaterial({ 
+    map: texture, 
+    transparent: true,
+    side: THREE.DoubleSide
+  });
+  
+  const geometry = new THREE.PlaneGeometry(8 * size, 2 * size);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.copy(position);
+  return mesh;
+};
+
+// Posicionar el texto más arriba y atrás para que no se solape
+const felizText = createTextMesh('Feliz cumpleaños', new THREE.Vector3(0, 5.5, -3), '#ff69b4', 1);
+const alitzelText = createTextMesh('Alitzel', new THREE.Vector3(0, 4, -3), '#ffd700', 1.2);
+
+textGroup.add(felizText);
+textGroup.add(alitzelText);
+textGroup.visible = true; // Visible por defecto
+scene.add(textGroup);
+
+// Sistema de partículas para confetti
+class Confetti {
+  constructor() {
+    this.particles = [];
+    this.geometry = new THREE.BufferGeometry();
+    this.colors = [
+      new THREE.Color(0xff69b4),
+      new THREE.Color(0xffd700),
+      new THREE.Color(0x00ffff),
+      new THREE.Color(0xff1493),
+      new THREE.Color(0x7fff00),
+      new THREE.Color(0xff8c00)
+    ];
+    
+    this.particleCount = 200;
+    this.positions = new Float32Array(this.particleCount * 3);
+    this.colorsArray = new Float32Array(this.particleCount * 3);
+    this.velocities = [];
+    this.rotations = [];
+    this.rotationSpeeds = [];
+    
+    for (let i = 0; i < this.particleCount; i++) {
+      this.resetParticle(i);
+    }
+    
+    this.geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
+    this.geometry.setAttribute('color', new THREE.BufferAttribute(this.colorsArray, 3));
+    
+    const material = new THREE.PointsMaterial({
+      size: 0.2,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.8
+    });
+    
+    this.mesh = new THREE.Points(this.geometry, material);
+    this.mesh.visible = false;
+    scene.add(this.mesh);
+  }
+  
+  resetParticle(i) {
+    const i3 = i * 3;
+    this.positions[i3] = (Math.random() - 0.5) * 10;
+    this.positions[i3 + 1] = 8 + Math.random() * 2;
+    this.positions[i3 + 2] = (Math.random() - 0.5) * 8;
+    
+    if (!this.velocities[i]) {
+      this.velocities[i] = {
+        x: (Math.random() - 0.5) * 0.1,
+        y: -0.05 - Math.random() * 0.05,
+        z: (Math.random() - 0.5) * 0.1
+      };
+      this.rotations[i] = Math.random() * Math.PI * 2;
+      this.rotationSpeeds[i] = (Math.random() - 0.5) * 0.2;
+    }
+    
+    const color = this.colors[Math.floor(Math.random() * this.colors.length)];
+    this.colorsArray[i3] = color.r;
+    this.colorsArray[i3 + 1] = color.g;
+    this.colorsArray[i3 + 2] = color.b;
+  }
+  
+  update() {
+    for (let i = 0; i < this.particleCount; i++) {
+      const i3 = i * 3;
+      
+      this.positions[i3] += this.velocities[i].x;
+      this.positions[i3 + 1] += this.velocities[i].y;
+      this.positions[i3 + 2] += this.velocities[i].z;
+      
+      this.rotations[i] += this.rotationSpeeds[i];
+      
+      // Si la partícula cae demasiado, resetearla
+      if (this.positions[i3 + 1] < -2) {
+        this.resetParticle(i);
+      }
+    }
+    
+    this.geometry.attributes.position.needsUpdate = true;
+  }
+  
+  show() {
+    this.mesh.visible = true;
+  }
+  
+  hide() {
+    this.mesh.visible = false;
+  }
+}
+
+const confettiSystem = new Confetti();
+
+// Iniciar con celebración por defecto
+let celebrationMode = true;
+confettiSystem.show();
+
+let time = 0;
+let activeMove = null;
+let moveStartTime = 0;
+const statusEl = document.getElementById('status');
+
+const moves = {
+  jump: false,
+  wings: false,
+  spin: false,
+  leanLeft: false,
+  leanRight: false,
+  nod: false,
+  stomp: false,
+  party: false,
+  moonwalk: false,
+  dab: false,
+  wave: false,
+  twist: false,
+  robot: false,
+  salsa: false,
+  pose: 0,
+  blowCandles: false,
+  danceAround: false,
+  eatCake: false,
+  celebrate: true // Iniciar en modo celebración
+};
+
+let candlesLit = true;
+let cakeBites = 0;
+
+function updateStatus(text) {
+  statusEl.textContent = text;
+}
+
+document.addEventListener('keydown', (e) => {
+  const key = e.key.toLowerCase();
+  
+  switch(key) {
+    case ' ':
+      moves.jump = true;
+      moveStartTime = time;
+      updateStatus('🦘 ¡Saltando!');
+      break;
+    case 'w':
+      moves.wings = !moves.wings;
+      updateStatus(moves.wings ? '🦅 ¡Alas batiendo!' : '😊 Alas quietas');
+      break;
+    case 's':
+      moves.spin = !moves.spin;
+      updateStatus(moves.spin ? '🌪️ ¡Girando!' : '😊 Spin detenido');
+      break;
+    case 'a':
+      moves.leanLeft = true;
+      moveStartTime = time;
+      updateStatus('⬅️ Inclinado a la izquierda');
+      break;
+    case 'd':
+      moves.leanRight = true;
+      moveStartTime = time;
+      updateStatus('➡️ Inclinado a la derecha');
+      break;
+    case 'q':
+      moves.nod = !moves.nod;
+      updateStatus(moves.nod ? '🎭 ¡Cabeceando!' : '😊 Cabeza quieta');
+      break;
+    case 'e':
+      moves.stomp = !moves.stomp;
+      updateStatus(moves.stomp ? '👣 ¡Pisotones!' : '😊 Pies quietos');
+      break;
+    case 'r':
+      moves.party = !moves.party;
+      updateStatus(moves.party ? '🎉 ¡MODO FIESTA!' : '😊 Modo normal');
+      if (moves.party) {
+        scene.background = new THREE.Color(0xff1493);
+      } else {
+        scene.background = new THREE.Color(0x87CEEB);
+      }
+      break;
+    case 't':
+      moves.moonwalk = !moves.moonwalk;
+      updateStatus(moves.moonwalk ? '🌙 ¡Moonwalk como Michael!' : '😊 Caminata normal');
+      break;
+    case 'y':
+      moves.dab = true;
+      moveStartTime = time;
+      updateStatus('😎 ¡DAB!');
+      break;
+    case 'u':
+      moves.wave = !moves.wave;
+      updateStatus(moves.wave ? '🌊 ¡Haciendo la ola!' : '😊 Ola detenida');
+      break;
+    case 'i':
+      moves.twist = !moves.twist;
+      updateStatus(moves.twist ? '🎵 ¡Twist and shout!' : '😊 Twist detenido');
+      break;
+    case 'o':
+      moves.robot = !moves.robot;
+      updateStatus(moves.robot ? '🤖 ¡Modo robot!' : '😊 Movimientos fluidos');
+      break;
+    case 'p':
+      moves.salsa = !moves.salsa;
+      updateStatus(moves.salsa ? '💃 ¡Bailando salsa!' : '😊 Salsa detenida');
+      break;
+    case '1':
+      moves.pose = 1;
+      moveStartTime = time;
+      updateStatus('⭐ Pose #1: Victoria');
+      break;
+    case '2':
+      moves.pose = 2;
+      moveStartTime = time;
+      updateStatus('⭐ Pose #2: Superhéroe');
+      break;
+    case '3':
+      moves.pose = 3;
+      moveStartTime = time;
+      updateStatus('⭐ Pose #3: Pensador');
+      break;
+    case '4':
+      moves.pose = 4;
+      moveStartTime = time;
+      updateStatus('⭐ Pose #4: Estrella');
+      break;
+    case '5':
+      moves.pose = 5;
+      moveStartTime = time;
+      updateStatus('⭐ Pose #5: Flamenco');
+      break;
+    case 'b':
+      if (candlesLit) {
+        moves.blowCandles = true;
+        moveStartTime = time;
+        updateStatus('🕯️ ¡Soplando las velas!');
+      } else {
+        updateStatus('🕯️ ¡Las velas ya están apagadas!');
+      }
+      break;
+    case 'n':
+      moves.danceAround = !moves.danceAround;
+      updateStatus(moves.danceAround ? '🔄 ¡Bailando alrededor del pastel!' : '😊 Baile detenido');
+      break;
+    case 'm':
+      if (cakeBites < 5) {
+        moves.eatCake = true;
+        moveStartTime = time;
+        updateStatus('🍰 ¡Ñam ñam! Comiendo pastel...');
+      } else {
+        updateStatus('🍰 ¡Ya me comí todo el pastel!');
+      }
+      break;
+    case 'c':
+      moves.celebrate = !moves.celebrate;
+      if (moves.celebrate) {
+        updateStatus('🎊 ¡CELEBRACIÓN TOTAL!');
+        confettiSystem.show();
+      } else {
+        updateStatus('😊 Celebración pausada - Presiona C para continuar');
+        confettiSystem.hide();
+        scene.background = new THREE.Color(0x87CEEB);
+      }
+      break;
+  }
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  
+  time += 0.05;
+  
+  // Reset positions
+  penguin.position.y = 1.5;
+  penguin.position.x = -2;
+  penguin.position.z = 0;
+  if (!moves.spin && !moves.danceAround && !moves.celebrate) {
+    penguin.rotation.y = 0;
+  }
+  penguin.rotation.z = 0;
+  penguin.rotation.x = 0;
+  headPivot.rotation.z = 0;
+  headPivot.rotation.x = 0;
+  headPivot.rotation.y = 0;
+  leftWing.rotation.z = 0.3;
+  rightWing.rotation.z = -0.3;
+  leftWing.rotation.x = 0;
+  rightWing.rotation.x = 0;
+  leftWing.rotation.y = 0;
+  rightWing.rotation.y = 0;
+  leftFoot.position.x = -0.4;
+  rightFoot.position.x = 0.4;
+  leftFoot.position.y = -1.3;
+  rightFoot.position.y = -1.3;
+  leftFoot.position.z = 0.3;
+  rightFoot.position.z = 0.3;
+  leftFoot.rotation.x = 0;
+  rightFoot.rotation.x = 0;
+  body.rotation.y = 0;
+  body.rotation.z = 0;
+  body.rotation.x = 0;
+  
+  // Reset cake
+  if (!moves.celebrate) {
+    cake.rotation.y = 0;
+    cake.position.x = 2;
+    cake.position.y = 0;
+  }
+  
+  // Saltar
+  if (moves.jump) {
+    const jumpTime = time - moveStartTime;
+    if (jumpTime < 1) {
+      penguin.position.y = 1.5 + Math.sin(jumpTime * Math.PI) * 1.5;
+    } else {
+      moves.jump = false;
+    }
+  }
+  
+  // Agitar alas
+  if (moves.wings) {
+    leftWing.rotation.z = 0.3 + Math.sin(time * 5) * 0.8;
+    rightWing.rotation.z = -0.3 - Math.sin(time * 5) * 0.8;
+  }
+  
+  // Spin
+  if (moves.spin) {
+    penguin.rotation.y += 0.1;
+  }
+  
+  // Inclinación izquierda
+  if (moves.leanLeft) {
+    const leanTime = time - moveStartTime;
+    if (leanTime < 0.5) {
+      penguin.rotation.z = Math.sin(leanTime * Math.PI * 2) * 0.5;
+    } else {
+      moves.leanLeft = false;
+    }
+  }
+  
+  // Inclinación derecha
+  if (moves.leanRight) {
+    const leanTime = time - moveStartTime;
+    if (leanTime < 0.5) {
+      penguin.rotation.z = -Math.sin(leanTime * Math.PI * 2) * 0.5;
+    } else {
+      moves.leanRight = false;
+    }
+  }
+  
+  // Cabeceo
+  if (moves.nod) {
+    headPivot.rotation.x = Math.sin(time * 4) * 0.4;
+  }
+  
+  // Pisotones
+  if (moves.stomp) {
+    const stompCycle = Math.floor(time * 2) % 2;
+    if (stompCycle === 0) {
+      leftFoot.position.y = -1.3 + Math.abs(Math.sin(time * 8)) * 0.4;
+      leftFoot.rotation.x = Math.sin(time * 8) * 0.3;
+    } else {
+      rightFoot.position.y = -1.3 + Math.abs(Math.sin(time * 8)) * 0.4;
+      rightFoot.rotation.x = Math.sin(time * 8) * 0.3;
+    }
+  }
+  
+  // Modo fiesta
+  if (moves.party) {
+    penguin.position.y = 1.5 + Math.abs(Math.sin(time * 3)) * 0.5;
+    penguin.rotation.y += 0.05;
+    headPivot.rotation.z = Math.sin(time * 4) * 0.3;
+    leftWing.rotation.z = 0.3 + Math.sin(time * 6) * 0.7;
+    rightWing.rotation.z = -0.3 - Math.sin(time * 6) * 0.7;
+    const stompCycle = Math.floor(time * 3) % 2;
+    if (stompCycle === 0) {
+      leftFoot.position.y = -1.3 + Math.abs(Math.sin(time * 10)) * 0.3;
+    } else {
+      rightFoot.position.y = -1.3 + Math.abs(Math.sin(time * 10)) * 0.3;
+    }
+    body.rotation.z = Math.sin(time * 2) * 0.2;
+    
+    const hue = (time * 50) % 360;
+    scene.background.setHSL(hue / 360, 0.8, 0.5);
+  }
+  
+  // Moonwalk
+  if (moves.moonwalk) {
+    penguin.position.z = Math.sin(time * 2) * 0.3;
+    penguin.rotation.z = Math.sin(time * 4) * 0.1;
+    leftFoot.position.y = -1.3 + Math.abs(Math.sin(time * 8)) * 0.2;
+    rightFoot.position.y = -1.3 + Math.abs(Math.sin(time * 8 + Math.PI)) * 0.2;
+    body.rotation.z = Math.sin(time * 2) * 0.05;
+  }
+  
+  // Dab
+  if (moves.dab) {
+    const dabTime = time - moveStartTime;
+    if (dabTime < 1.5) {
+      headPivot.rotation.z = Math.min(dabTime * 2, 1) * -0.8;
+      leftWing.rotation.z = Math.min(dabTime * 2, 1) * 2;
+      rightWing.rotation.z = Math.min(dabTime * 2, 1) * -2;
+      rightWing.rotation.x = Math.min(dabTime * 2, 1) * 1.5;
+    } else {
+      moves.dab = false;
+    }
+  }
+  
+  // Ola/Wave
+  if (moves.wave) {
+    const wavePhase = time * 3;
+    penguin.rotation.z = Math.sin(wavePhase) * 0.3;
+    leftWing.rotation.z = 0.3 + Math.sin(wavePhase) * 1.2;
+    rightWing.rotation.z = -0.3 - Math.sin(wavePhase + Math.PI) * 1.2;
+    leftWing.rotation.y = Math.sin(wavePhase) * 0.5;
+    rightWing.rotation.y = -Math.sin(wavePhase + Math.PI) * 0.5;
+  }
+  
+  // Twist
+  if (moves.twist) {
+    const twistSpeed = time * 5;
+    body.rotation.y = Math.sin(twistSpeed) * 0.5;
+    headPivot.rotation.y = -Math.sin(twistSpeed) * 0.3;
+    leftWing.rotation.z = 0.3 + Math.sin(twistSpeed) * 0.4;
+    rightWing.rotation.z = -0.3 - Math.sin(twistSpeed) * 0.4;
+    penguin.position.y = 1.5 + Math.abs(Math.sin(twistSpeed * 0.5)) * 0.1;
+  }
+  
+  // Robot
+  if (moves.robot) {
+    const robotCycle = Math.floor(time * 2) % 4;
+    const robotProgress = (time * 2) % 1;
+    
+    if (robotProgress < 0.1) {
+      switch(robotCycle) {
+        case 0:
+          leftWing.rotation.z = 1.5;
+          rightWing.rotation.z = -0.3;
+          break;
+        case 1:
+          leftWing.rotation.z = 0.3;
+          rightWing.rotation.z = -1.5;
+          break;
+        case 2:
+          headPivot.rotation.y = 0.5;
+          break;
+        case 3:
+          headPivot.rotation.y = -0.5;
+          break;
+      }
+    }
+  }
+  
+  // Salsa
+  if (moves.salsa) {
+    const salsaTime = time * 4;
+    penguin.rotation.y = Math.sin(salsaTime) * 0.4;
+    penguin.position.x = -2 + Math.sin(salsaTime * 2) * 0.3;
+    body.rotation.z = Math.sin(salsaTime) * 0.3;
+    leftWing.rotation.z = 0.3 + Math.sin(salsaTime) * 0.6;
+    rightWing.rotation.z = -0.3 - Math.sin(salsaTime + Math.PI) * 0.6;
+    leftWing.rotation.y = Math.sin(salsaTime) * 0.8;
+    rightWing.rotation.y = -Math.sin(salsaTime + Math.PI) * 0.8;
+    
+    const salsaStep = Math.floor(salsaTime) % 2;
+    if (salsaStep === 0) {
+      leftFoot.position.z = 0.3 + Math.sin(salsaTime * 2) * 0.2;
+    } else {
+      rightFoot.position.z = 0.3 + Math.sin(salsaTime * 2) * 0.2;
+    }
+  }
+  
+  // Poses especiales
+  if (moves.pose > 0) {
+    const poseTime = time - moveStartTime;
+    if (poseTime < 2) {
+      switch(moves.pose) {
+        case 1:
+          leftWing.rotation.z = 2;
+          rightWing.rotation.z = -2;
+          leftWing.rotation.y = 0.5;
+          rightWing.rotation.y = -0.5;
+          headPivot.rotation.z = Math.sin(poseTime * 8) * 0.1;
+          break;
+        case 2:
+          leftWing.rotation.x = -0.5;
+          rightWing.rotation.x = -0.5;
+          leftWing.rotation.z = -0.3;
+          rightWing.rotation.z = 0.3;
+          body.rotation.x = 0.2;
+          headPivot.rotation.x = -0.3;
+          break;
+        case 3:
+          leftWing.rotation.z = 1.5;
+          leftWing.rotation.x = 1;
+          headPivot.rotation.x = 0.5;
+          headPivot.rotation.z = -0.3;
+          body.rotation.z = 0.1;
+          break;
+        case 4:
+          const starPhase = poseTime * 5;
+          const starPulse = 0.9 + Math.sin(starPhase * 3) * 0.1;
+          leftWing.rotation.z = 2.0 * starPulse;
+          rightWing.rotation.z = -2.0 * starPulse;
+          leftWing.rotation.y = 0.4 + Math.sin(starPhase) * 0.1;
+          rightWing.rotation.y = -0.4 - Math.sin(starPhase) * 0.1;
+          leftFoot.position.x = -0.7;
+          rightFoot.position.x = 0.7;
+          leftFoot.position.z = 0.5;
+          rightFoot.position.z = 0.5;
+          headPivot.rotation.x = -0.3;
+          headPivot.rotation.z = Math.sin(starPhase * 2) * 0.15;
+          body.rotation.x = -0.2;
+          penguin.rotation.y = Math.sin(starPhase * 0.5) * 0.2;
+          penguin.rotation.z = Math.sin(starPhase * 2) * 0.08;
+          penguin.position.y = 1.5 + Math.sin(starPhase * 2) * 0.2;
+          body.rotation.z = Math.sin(starPhase * 3) * 0.1;
+          break;
+        case 5:
+          const flamencoPhase = poseTime * 3;
+          const flamencoStep = Math.floor(flamencoPhase) % 4;
+          const stepProgress = flamencoPhase % 1;
+          const smooth = stepProgress < 0.5 ? stepProgress * 2 : 2 - stepProgress * 2;
+          
+          switch(flamencoStep) {
+            case 0:
+              leftWing.rotation.z = 2.3;
+              leftWing.rotation.y = 0.5;
+              leftWing.rotation.x = -0.8;
+              rightWing.rotation.z = -2.3;
+              rightWing.rotation.y = -0.5;
+              rightWing.rotation.x = -0.8;
+              headPivot.rotation.x = -0.4;
+              headPivot.rotation.y = 0.3 * Math.sin(flamencoPhase * 8);
+              body.rotation.x = -0.3;
+              penguin.position.y = 1.5;
+              break;
+              
+            case 1:
+              leftWing.rotation.z = 2.5;
+              leftWing.rotation.y = -0.3;
+              leftWing.rotation.x = -1.2;
+              rightWing.rotation.z = 0.5;
+              rightWing.rotation.x = 0.3;
+              rightWing.rotation.y = -0.8;
+              headPivot.rotation.z = -0.5;
+              headPivot.rotation.x = 0.2;
+              body.rotation.z = 0.3;
+              body.rotation.y = -0.3;
+              penguin.rotation.y = -0.4;
+              break;
+              
+            case 2:
+              leftWing.rotation.z = 1.8;
+              leftWing.rotation.y = 0.8;
+              leftWing.rotation.x = -0.5;
+              rightWing.rotation.z = -2.5;
+              rightWing.rotation.y = -0.3;
+              rightWing.rotation.x = -1.0;
+              headPivot.rotation.y = 0.6;
+              headPivot.rotation.z = 0.4;
+              headPivot.rotation.x = -0.2;
+              body.rotation.z = -0.4;
+              body.rotation.y = 0.4;
+              penguin.rotation.y = 0.5;
+              penguin.position.x = -1.7;
+              rightFoot.position.y = -1.1;
+              rightFoot.rotation.x = -0.6;
+              break;
+              
+            case 3:
+              const zapateado = flamencoPhase * 12;
+              const tapIntensity = Math.abs(Math.sin(zapateado));
+              
+              leftWing.rotation.z = 0.8;
+              leftWing.rotation.x = 0.5;
+              rightWing.rotation.z = -0.8;
+              rightWing.rotation.x = 0.5;
+              
+              body.rotation.x = 0.2;
+              headPivot.rotation.x = 0.3;
+              
+              if (Math.floor(zapateado) % 2 === 0) {
+                leftFoot.position.y = -1.3 + tapIntensity * 0.7;
+                leftFoot.rotation.x = tapIntensity * 0.8;
+                rightFoot.position.y = -1.3;
+              } else {
+                rightFoot.position.y = -1.3 + tapIntensity * 0.7;
+                rightFoot.rotation.x = tapIntensity * 0.8;
+                leftFoot.position.y = -1.3;
+              }
+              
+              body.rotation.z = Math.sin(zapateado) * 0.1;
+              penguin.position.y = 1.5 + tapIntensity * 0.15;
+              break;
+          }
+          
+          const compas = Math.sin(flamencoPhase * 2);
+          body.rotation.y += compas * 0.15;
+          penguin.position.y += Math.sin(flamencoPhase * 1.5) * 0.1;
+          break;
+      }
+    } else {
+      moves.pose = 0;
+    }
+  }
+  
+  // ============ INTERACCIONES CON EL PASTEL ============
+  
+  // Soplar las velas
+  if (moves.blowCandles) {
+    const blowTime = time - moveStartTime;
+    
+    if (blowTime < 3) {
+      // Movimiento de acercarse al pastel
+      if (blowTime < 1) {
+        penguin.position.x = -2 + blowTime * 1.5;
+        penguin.rotation.y = blowTime * 0.3;
+      } else {
+        penguin.position.x = -0.5;
+        penguin.rotation.y = 0.3;
+        
+        // Inclinarse hacia adelante para soplar
+        body.rotation.x = 0.3;
+        headPivot.rotation.x = 0.2;
+        
+        // Animar el pico (soplar)
+        const blowPhase = (blowTime - 1) * 8;
+        beak.scale.z = 1 + Math.sin(blowPhase) * 0.3;
+        
+        // Apagar las velas una por una
+        const candleToExtinguish = Math.floor((blowTime - 1) * 2.5);
+        for (let i = 0; i < flames.length; i++) {
+          if (i <= candleToExtinguish) {
+            flames[i].visible = false;
+          }
+        }
+        
+        if (blowTime > 2.8) {
+          candlesLit = false;
+        }
+      }
+    } else {
+      // Volver a posición original
+      moves.blowCandles = false;
+      updateStatus('🎂 ¡Velas apagadas! Pide un deseo 🌟');
+    }
+  }
+  
+  // Bailar alrededor del pastel
+  if (moves.danceAround) {
+    const danceAngle = time * 1.5;
+    const radius = 2.5;
+    
+    penguin.position.x = Math.cos(danceAngle) * radius;
+    penguin.position.z = Math.sin(danceAngle) * radius;
+    
+    // Mirar hacia el pastel
+    penguin.rotation.y = danceAngle + Math.PI / 2;
+    
+    // Bailar mientras da vueltas
+    penguin.position.y = 1.5 + Math.abs(Math.sin(time * 6)) * 0.3;
+    leftWing.rotation.z = 0.3 + Math.sin(time * 6) * 0.7;
+    rightWing.rotation.z = -0.3 - Math.sin(time * 6) * 0.7;
+    
+    // Pasos de baile
+    const stepCycle = Math.floor(time * 4) % 2;
+    if (stepCycle === 0) {
+      leftFoot.position.y = -1.3 + Math.abs(Math.sin(time * 12)) * 0.3;
+    } else {
+      rightFoot.position.y = -1.3 + Math.abs(Math.sin(time * 12)) * 0.3;
+    }
+    
+    headPivot.rotation.z = Math.sin(time * 5) * 0.2;
+  }
+  
+  // Comer el pastel
+  if (moves.eatCake) {
+    const eatTime = time - moveStartTime;
+    
+    if (eatTime < 2.5) {
+      // Acercarse al pastel
+      if (eatTime < 0.8) {
+        penguin.position.x = -2 + (eatTime / 0.8) * 1.2;
+      } else {
+        penguin.position.x = -0.8;
+        
+        // Inclinarse y "morder"
+        const chewPhase = (eatTime - 0.8) * 6;
+        body.rotation.x = 0.4;
+        headPivot.rotation.x = 0.4 + Math.sin(chewPhase) * 0.2;
+        
+        // Abrir y cerrar el pico (masticar)
+        beak.rotation.x = 1.57 + Math.sin(chewPhase) * 0.3;
+        
+        // Reducir el tamaño del pastel gradualmente
+        if (eatTime > 1.5 && cakeBites < 5) {
+          const biteProgress = (eatTime - 1.5) / 1.0;
+          const newScale = 1 - (cakeBites * 0.15) - (biteProgress * 0.15);
+          cake.scale.set(newScale, newScale, newScale);
+          
+          if (biteProgress >= 0.9 && eatTime < 2.4) {
+            cakeBites++;
+          }
+        }
+      }
+    } else {
+      moves.eatCake = false;
+      if (cakeBites < 5) {
+        updateStatus(`🍰 ¡Delicioso! Quedan ${5 - cakeBites} bocados`);
+      } else {
+        updateStatus('🍰 ¡Me lo comí todo! 😋');
+      }
+    }
+  }
+  
+  // Celebración conjunta (pingüino y pastel giran juntos)
+  if (moves.celebrate) {
+    // Actualizar confetti
+    confettiSystem.update();
+    
+    // Animar el texto - movimiento más amplio y suave
+    felizText.position.y = 5.5 + Math.sin(time * 2) * 0.4;
+    alitzelText.position.y = 4 + Math.sin(time * 2 + 1) * 0.4;
+    felizText.rotation.z = Math.sin(time * 1.5) * 0.08;
+    alitzelText.rotation.z = Math.sin(time * 1.5 + 0.5) * 0.08;
+    
+    // Efecto de escala pulsante en el texto
+    const textScale = 1 + Math.sin(time * 3) * 0.08;
+    felizText.scale.set(textScale, textScale, 1);
+    const textScale2 = 1 + Math.sin(time * 3 + 0.5) * 0.08;
+    alitzelText.scale.set(textScale2, textScale2, 1);
+    
+    // Girar el pastel
+    cake.rotation.y += 0.05;
+    
+    // Hacer que el pastel "baile" (sube y baja)
+    cake.position.y = Math.sin(time * 3) * 0.3;
+    
+    // El pingüino también gira
+    penguin.rotation.y += 0.05;
+    penguin.position.y = 1.5 + Math.abs(Math.sin(time * 3 + 1)) * 0.5;
+    
+    // Alas celebrando
+    leftWing.rotation.z = 0.3 + Math.sin(time * 8) * 1.0;
+    rightWing.rotation.z = -0.3 - Math.sin(time * 8) * 1.0;
+    
+    // Cabeza feliz moviéndose
+    headPivot.rotation.z = Math.sin(time * 6) * 0.3;
+    
+    // Pies bailando
+    const celebrateCycle = Math.floor(time * 4) % 2;
+    if (celebrateCycle === 0) {
+      leftFoot.position.y = -1.3 + Math.abs(Math.sin(time * 12)) * 0.4;
+    } else {
+      rightFoot.position.y = -1.3 + Math.abs(Math.sin(time * 12)) * 0.4;
+    }
+    
+    // Fondo de colores (más vibrante)
+    const hue = (time * 80) % 360;
+    scene.background.setHSL(hue / 360, 0.9, 0.6);
+    
+    // Hacer que las velas parpadeen si están encendidas
+    if (candlesLit) {
+      flames.forEach((flame, i) => {
+        const flicker = Math.sin(time * 10 + i) * 0.5 + 0.5;
+        flame.scale.y = 1 + flicker * 0.3;
+      });
+    }
+  } else {
+    // Cuando no está en celebración, mantener el texto visible pero estático
+    felizText.position.y = 5.5;
+    alitzelText.position.y = 4;
+    felizText.rotation.z = 0;
+    alitzelText.rotation.z = 0;
+    felizText.scale.set(1, 1, 1);
+    alitzelText.scale.set(1, 1, 1);
+  }
+  
+  // Animar las llamas (parpadeo sutil)
+  if (candlesLit && !moves.celebrate) {
+    flames.forEach((flame, i) => {
+      if (flame.visible) {
+        const flicker = Math.sin(time * 8 + i * 2) * 0.5 + 0.5;
+        flame.scale.y = 1 + flicker * 0.1;
+      }
+    });
+  }
+  
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+animate();
+</script>
+</body>
+</html>
